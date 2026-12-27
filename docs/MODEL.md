@@ -1,41 +1,65 @@
-# EMBER with a human view
+# Model card: EMBER with a human view
 
 [Documentation](README.md) / Model card
 
-[Download the five full-map policies](CHECKPOINTS.md) or read on for the separate partial-view experiment.
+This model chooses a move for one simulated person at a time, using only what that person can see and remember. In its reported test it evacuated 303 of 352 people, the same number as the rule-based planner that taught it.
 
-The selected policy makes one choice for one simulated person at a time. Every active person gets a choice before the simulator resolves the step. The five output options, in model order, are east, north, south, stay and west.
+The weights aren’t available for download. For models you can run, see the [five full-map checkpoints](CHECKPOINTS.md).
 
-## Inputs
+> [!WARNING]
+> This is research software for simulated environments. It has no validation for real buildings, real people or emergency guidance.
 
-At the default radius of four cells the person sits at the centre of a 9 × 9 window. Walls obscure cells. Memory retains previously seen terrain and exits. It does not keep a record of other people’s past locations.
+## What the model sees
 
-The model also sees movement rules, the last action and its outcome, the four neighbouring cells and a route hint. A planner computes that hint from the person’s knowledge. Even when the model acts without a legal-move filter, the hint remains. The model sees no global coordinates, building dimensions or simulator seed.
+- **Nearby cells.** The person stands at the centre of a 9 × 9 window, which is a sight radius of four cells. Walls hide the cells behind them.
+- **Memory.** Terrain and exits seen earlier stay in the input. Other people’s past locations don’t.
+- **Immediate surroundings.** The input lists the four neighbouring cells, the person’s last action and what happened.
+- **Movement rules.** The input states the rules of the simulation.
+- **A route hint.** A planner estimates routes from what the person knows. The hint stays in the input even when no filter removes illegal moves.
 
-## Which model?
+The model never sees global coordinates, building dimensions or the simulator’s random seed.
+
+## What it decides
+
+The model scores five options in this order: east, north, south, stay, west. Every active person gets a choice before the simulator resolves the step.
+
+## Model details
 
 | Component | Recorded value |
 | --- | --- |
-| Base | `unsloth/Qwen3.5-2B` at `fffbc0d8711cf87df6d1f97938c5e50ef94aadc7` |
-| Trained components | Low-rank adaptation (LoRA) and a five-option Clef decision head |
+| Base model | `unsloth/Qwen3.5-2B` at `fffbc0d8711cf87df6d1f97938c5e50ef94aadc7` |
+| Trained parts | Low-rank adaptation (LoRA) and a five-option Clef decision head |
 | Supervised parent | `s0`, trained to imitate a planner with the same view |
-| Selected actor | `human-pov-ppo-llm-u20`, update 20 of 64 |
-| Actor file table SHA-256 | `fa49b0d765ea545fde6ea72d63885fbbdf4639a1db5f0d5bd6e6dd8a7ba6d04f` |
+| Selected checkpoint | `human-pov-ppo-llm-u20`, update 20 of 64 |
+| Checkpoint file table SHA-256 | `fa49b0d765ea545fde6ea72d63885fbbdf4639a1db5f0d5bd6e6dd8a7ba6d04f` |
 
-The human-view checkpoint and training rows are unavailable for download. [Recorded inference file hashes](../examples/human-view-identity.json) identify the original model. See the [imitation code](../src/ember_v1/human_dagger.py), [PPO implementation](../src/ember_v1/human_ppo.py) and [training settings](../data/rl/human-view-settings.json). The archived actor lacks the critic and optimizer state needed to resume training exactly.
+The [imitation code](../src/ember_v1/human_dagger.py), [PPO implementation](../src/ember_v1/human_ppo.py) and [training settings](../data/rl/human-view-settings.json) are in this repository. The checkpoint and training rows aren’t. The [recorded file hashes](../examples/human-view-identity.json) identify the original model. The archived checkpoint lacks the critic and optimizer state needed to resume training exactly.
 
-## How to read the results
+## Results
 
-The team chose the checkpoint on one set of scenarios, froze it, then used a separate reporting set once. [The outcome counts](../examples/results.json) cover 352 people across 32 families, with at most 48 steps. A family groups related building layouts. The report counts people, so larger crowds carry more weight.
+We chose the checkpoint on one set of scenarios, froze it, then tested it once on a separate reporting set. That set covers 352 people in 32 families, with a limit of 48 steps. A family is a group of related building layouts.
 
-To compute utility, subtract two points per casualty and 0.75 points per unresolved person from the evacuation count. Divide by the number of people. For the raw model, `(303 - 2 × 27 - 0.75 × 22) / 352 = 0.660511`. Both the model and the teacher evacuated 86.08%. The model had one fewer casualty and one more unresolved person.
+| Decision maker | Evacuated | Casualties | Still inside | Utility |
+| --- | ---: | ---: | ---: | ---: |
+| Learned model, raw | 303 (86.08%) | 27 | 22 | 0.6605 |
+| Learned model, illegal moves filtered out | 303 (86.08%) | 27 | 22 | 0.6605 |
+| Rule-based teacher | 303 (86.08%) | 28 | 21 | 0.6570 |
+| Random legal moves | 99 (28.12%) | 132 | 121 | −0.7266 |
 
-About 21.20% of the raw model’s attempted moves were blocked. None hit a wall or crossed a boundary. A move can still fail because another person occupies the destination.
+**Utility** combines the three outcomes. Start with the number evacuated, subtract 2 for each casualty and 0.75 for each person still inside, then divide by the number of people. For the raw model, that is `(303 - 2 × 27 - 0.75 × 22) / 352 = 0.660511`.
 
-## Open questions
+The totals count people, so scenarios with larger crowds carry more weight. You can check every figure against the [outcome counts](../examples/results.json).
 
-- Would the policy still find exits without the route hint? Removing it from the sample changes the input. It does not measure model performance.
-- Would the selected policy beat its supervised parent on fresh scenarios? Only the selection set included that comparison.
-- Would another training seed give the same result? The experiment used one.
+### Blocked moves
 
-The simulation does not model panic or smoke-limited visibility. These results cannot establish real-world safety or performance on EMBERBench. See [experiments and failures](EXPERIMENTS.md) for the differences between the older full-map task and this one.
+About 21.20% of the raw model’s attempted moves were blocked. None of them hit a wall, a boundary or fire. Every block came from other people: an occupied cell, a competing claim or a closed loop of people trying to take each other’s cells. The teacher had a similar rate, at 20.79%.
+
+## What we don’t know yet
+
+- **Does it depend on the route hint?** We haven’t tested the model without it. Removing the hint in the CPU example changes the input but doesn’t measure performance.
+- **Did reinforcement learning help?** We compared the selected model with its supervised parent only on the selection scenarios, not on fresh ones.
+- **Would another training seed agree?** We used one.
+
+## Limits
+
+The simulation doesn’t model panic or smoke that limits visibility. These results say nothing about real-world safety and don’t establish performance on EMBERBench. They also can’t be compared directly with the full-map results. [Experiments and failures](EXPERIMENTS.md) explains how the two tasks differ.

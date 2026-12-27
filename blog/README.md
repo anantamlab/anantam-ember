@@ -1,12 +1,12 @@
 # Two people. One doorway. Who moves first?
 
-Sathvik A R & Sankalp H S ·   27 December 2026   ·   21 min read
+Sathvik A R and Sankalp H S · 27 December 2026 · 21 min read
 
 We set out to teach an AI to guide a crowd through a simulated fire. It learned to avoid walls. Learning when to give way proved much harder.
 
 [Download the interactive edition](https://github.com/anantamlab/anantam-ember/releases/download/ember-v1.0/EMBER-journal.html) · [Results data](ember2-results.csv) · [Calculation](read_results.py) · [Model downloads](../docs/CHECKPOINTS.md)
 
-> This GitHub edition adapts the original [offline article](index.html) for Markdown. The full-map EMBER models, the human-view experiment and the later EMBER2 research are separate comparisons. The [Apache 2.0 license](LICENSE) covers the article and its illustrations.
+> This is the Markdown version of our [interactive article](index.html). It covers three separate pieces of research: the full-map EMBER models, the human-view experiment and the later EMBER2 work. Their results can’t be compared directly. The article and its illustrations use the [Apache 2.0 license](LICENSE).
 
 ![Paper model of a building with a fire, a queue in a corridor and a green exit.](doorway.png)
 
@@ -60,9 +60,9 @@ At the end of an episode, everyone belongs to exactly one group. They got out, d
 
 To compare models, we started each one with the same people, floor plan and fire conditions. We kept related floor plans together in **families**. Otherwise a familiar building with a different starting fire could look like a new challenge.
 
-1. **Practise** Use training families to teach the model. It can see these examples repeatedly.
-2. **Choose** Compare saved versions on separate scenarios using a rule written in advance.
-3. **Report** Measure the chosen version on another set. Keep the choice even if a rival does better.
+1. **Practise.** Use training families to teach the model. It can see these examples repeatedly.
+2. **Choose.** Compare saved versions on separate scenarios using a rule written in advance.
+3. **Report.** Measure the chosen version on another set. Keep the choice even if a rival does better.
 
 The final sealed evaluation is separate. All the results here come from earlier experiments. Whenever we changed the buildings, we started a new comparison. Reading percentages from different studies as a single progress curve would be misleading.
 
@@ -115,13 +115,13 @@ We encoded the scene as a compact description and asked a multiple-choice questi
 
 ### A simplified training example
 
-**Scene**   Blue and Red are approaching the same square. The door is above it.
+**Scene:** Blue and Red are approaching the same square. The door is above it.
 
-**Teacher’s answer**   Blue moves east. Red waits.
+**Teacher’s answer:** Blue moves east. Red waits.
 
-**Student’s answer**   Blue moves east. Red moves west.
+**Student’s answer:** Blue moves east. Red moves west.
 
-**Training signal**   Increase the score for waiting in Red’s situation. Blue already favours the teacher’s choice.
+**Training signal:** Increase the score for waiting in Red’s situation. Blue already favours the teacher’s choice.
 
 This is **supervised fine-tuning**, the first stage of post-training. The model already knew how to process text. Now we were adjusting it for one specific task. We kept the main model weights fixed and trained small additions called LoRA adapters along with the decision head. Each update made a small adjustment based on how much probability the student had assigned to the teachers’ choices.
 
@@ -271,9 +271,9 @@ In Phase 6 we gave one version extra information about nearby people’s predict
 
 We kept the simpler version as our starting point. Then we changed what it practised.
 
-1. **Watch** Learn from the congestion-aware teacher on a balanced set of buildings.
-2. **Try** Let the learner control a crowd on fresh training maps. Save the queues and stalls it creates.
-3. **Correct** Ask the teacher for a move from those positions. Mix the answers with the original examples.
+1. **Watch.** Learn from the congestion-aware teacher on a balanced set of buildings.
+2. **Try.** Let the learner control a crowd on fresh training maps. Save the queues and stalls it creates.
+3. **Correct.** Ask the teacher for a move from those positions. Mix the answers with the original examples.
 
 Think back to Red. An expert might time her arrival perfectly and never get stuck. The student arrives a step too early, loses the contest and faces a different scene. The useful lesson now is what to do from *there*. We called this recovery training.
 
@@ -357,7 +357,7 @@ We also tried giving extra attention to repeated conflicts and stalls. In one ru
 
 Why pass over the 71.30% row? Our rule also required reliable reductions in unresolved outcomes and in blocks caused by conflicts and cycles. For both measures, the range of plausible changes included zero. A separate variant that rehearsed previously successful moves also looked promising on exits, but added about half a conflict or cycle block per person.
 
-So we kept the simpler recovery model for research review. The selected checkpoint, **1A**, was the first registered training seed. Its own Phase 9 exit rate was 69.41%. The 69.13% in the chart is the average across five seeds.
+So we kept the simpler recovery model for research review. The selected checkpoint, **1A**, was the first registered training seed. Its own Phase 9 exit rate was 69.41%. The 69.13% in the table is the average across five seeds.
 
 <details>
 <summary>Why keep the mask if the model learned the rules?</summary>
@@ -404,7 +404,7 @@ For a quick check, subtract 67.30 from 71.87. That gives the Phase 8 gain of 4.5
 
 Save the data and the [small Python script](read_results.py) in the same folder. Run this command there with Python 3.11. It uses only the standard library.
 
-```
+```sh
 python read_results.py
 ```
 
@@ -427,6 +427,6 @@ The article draws on the EMBER2 V1 research record dated 26 December 2026. The i
 * Phase 8 comparison · `data/rl/evidence/confirmation08/PHASE8.md`
 * Phase 9 results · `data/rl/evidence/final09/RESULTS.md`
 
-Research revision `ad8dc3cf6917802354d4e76f826f7906016a9b95`. Visuals are original AI-generated illustrations. The scenes are illustrative. The tables and chart use the recorded study results. The article includes only aggregate data.
+Research revision `ad8dc3cf6917802354d4e76f826f7906016a9b95`. Visuals are original AI-generated illustrations. The scenes are illustrative. The tables use the recorded study results. The article includes only aggregate data.
 
 </details>
