@@ -1,0 +1,5 @@
+phase,method,exit_rate,death_rate,active_rate,outcomes,exited,died,active
+8,ordinary,67.30,20.81,11.89,4550,3062,947,541
+8,recovery,71.87,15.82,12.31,4550,3270,720,560
+9,ordinary,65.55,22.97,11.48,4610,3022,1059,529
+9,recovery,69.13,18.31,12.56,4610,3187,844,579

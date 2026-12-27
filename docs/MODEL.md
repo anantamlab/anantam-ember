@@ -1,6 +1,8 @@
-# What the model can see
+# EMBER with a human view
 
 [Documentation](README.md) / Model card
+
+[Download the five full-map policies](CHECKPOINTS.md) or read on for the separate partial-view experiment.
 
 The selected policy makes one choice for one simulated person at a time. Every active person gets a choice before the simulator resolves the step. The five output options, in model order, are east, north, south, stay and west.
 
@@ -20,7 +22,7 @@ The model also sees movement rules, the last action and its outcome, the four ne
 | Selected actor | `human-pov-ppo-llm-u20`, update 20 of 64 |
 | Actor file table SHA-256 | `fa49b0d765ea545fde6ea72d63885fbbdf4639a1db5f0d5bd6e6dd8a7ba6d04f` |
 
-The checkpoint, training examples and raw trajectories are private. The archived actor lacks the critic and optimizer state needed to resume training exactly.
+The human-view checkpoint and training rows are unavailable for download. [Recorded inference file hashes](../examples/human-view-identity.json) identify the original model. See the [imitation code](../src/ember_v1/human_dagger.py), [PPO implementation](../src/ember_v1/human_ppo.py) and [training settings](../data/rl/human-view-settings.json). The archived actor lacks the critic and optimizer state needed to resume training exactly.
 
 ## How to read the results
 

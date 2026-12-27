@@ -1,12 +1,28 @@
 # EMBER
 
-**Can a simulated person find an exit when they can only see part of a building?**
+**EMBER is a decision model that chooses the next move for each person in a simulated fire.** It reads what people can see and scores five actions for each of them. The simulator then resolves everyone’s moves together. Two people can choose the same doorway. Only one may get through.
 
-EMBER is a Python research project from Anantam Labs. At each step, a person can move north, south, east, west or stay. Walls block their view. People can get in each other’s way. A fire can cut off a route they saw earlier.
+[Download model weights](docs/CHECKPOINTS.md) · [Run inference](docs/CHECKPOINTS.md#get-decisions-on-a-gpu) · [Read the research blog](blog/README.md) · [Explore failures](docs/EXPERIMENTS.md) · [Documentation](docs/README.md)
 
-[Try a decision](#try-a-decision) · [Run it locally](#run-it-locally) · [See the results](#what-happened) · [Explore failed experiments](docs/EXPERIMENTS.md) · [Documentation](docs/README.md)
+[![A paper model of a burning building, a queue in the corridor and an exit](blog/doorway.png)](blog/README.md)
 
-> This is a simulation for research. Do not use it to direct people in a real emergency.
+**[Two people. One doorway. Who moves first?](blog/README.md)**
+
+Sathvik A R and Sankalp H S tell the story in ten chapters, from the five teachers and the first supervised model to the experiments that failed. [Download the interactive article](https://github.com/anantamlab/anantam-ember/releases/download/ember-v1.0/EMBER-journal.html) to try both turns at the doorway and explore the charts offline.
+
+## Run the model
+
+[Download EMBER V1](https://github.com/anantamlab/anantam-ember/releases/download/ember-v1.0/ember-v1.zip) or choose one of [four reinforcement learning checkpoints](docs/CHECKPOINTS.md). Each ZIP includes the trained LoRA adapter and the five-action decision head. All five use the same frozen Qwen3.5-2B base and read the full map.
+
+After [setting up the GPU environment](docs/CHECKPOINTS.md#get-decisions-on-a-gpu), run the model on the sample room.
+
+```sh
+python examples/decide.py ember-v1.zip
+```
+
+V1 chose `south` for both P10 and P2 in our test. P3 had already left. The example below explores a different question. What if each person could see only part of the room?
+
+> Research use only. Do not use EMBER to guide people in a real emergency.
 
 ## Try a decision
 
@@ -61,8 +77,8 @@ Both exits disappear. With no previous observations, the planner switches its go
 Use Python 3.11. You only need a CPU. Clone the source, then choose the instructions for your operating system.
 
 ```sh
-git clone https://github.com/anantamlab/ember-v1-public.git
-cd ember-v1-public
+git clone https://github.com/anantamlab/anantam-ember.git
+cd anantam-ember
 ```
 
 <details>
@@ -101,11 +117,11 @@ Find `NEXT north=floor south=floor east=person west=floor` below the map. Now ch
 | Remove the route hint | `python examples/view.py --radius 2 --no-hints` |
 | Check sight and memory | `python -m pytest -q tests/test_human_view.py` |
 
-This example prints the input a model would receive. The trained weights and raw training data are private. [Walk through the code](docs/GUIDE.md) to see how the simulator builds the view.
+This example prints the input a model would receive. The [human-view model](docs/MODEL.md) and its training rows are unavailable for download. The [five downloadable models](docs/CHECKPOINTS.md) use full maps. [Walk through the code](docs/GUIDE.md) to see how the simulator builds the view.
 
 ## What happened?
 
-In 32 simulated scenario families, the selected model and a rule-based planner each evacuated **303 of 352 people** within 48 steps. The planner uses the same limited view. Even the raw model receives a route hint computed by rules.
+In 32 simulated scenario families, the human-view model and a rule-based planner each evacuated **303 of 352 people** within 48 steps. The planner uses the same limited view. Even the raw model receives a route hint computed by rules.
 
 | Decision maker | Evacuated | Casualties | Still inside at the limit |
 | --- | ---: | ---: | ---: |
@@ -145,4 +161,4 @@ On the reporting panel, 386 moves targeted occupied cells, 285 ran into competin
 
 The [documentation index](docs/README.md) lists the guides and technical records. Start with [contributing](CONTRIBUTING.md) for local checks and [security](SECURITY.md) for private reporting.
 
-Anantam Labs and contributors release the project’s own code and documentation under the [MIT License](LICENSE). Third-party dependencies and external models retain their own terms.
+Anantam Labs and contributors release the code and guides under [MIT](LICENSE). The [research blog](blog/LICENSE) and model archives use Apache 2.0. Third-party dependencies and external models retain their own terms.

@@ -1,6 +1,6 @@
 # Working on EMBER
 
-This is the MIT source snapshot. Start with the [documentation](docs/README.md) and the [model card](docs/MODEL.md). Keep examples self-contained and use synthetic rooms in tests.
+This repository contains EMBER decision models. See the [checkpoint guide](docs/CHECKPOINTS.md) for model downloads. Start with the [documentation](docs/README.md) and the [model card](docs/MODEL.md). Keep examples self-contained and use synthetic rooms in tests.
 
 ## Test before pushing
 

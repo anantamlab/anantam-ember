@@ -1,0 +1,16 @@
+{
+  "checkpoint": "human-pov-ppo-llm-u20",
+  "view": "human",
+  "files": {
+    "README.md": "4839c3850d0e52cafa33d37fa7a11983f5bbf5a4a689df90a3aa57a39f6cffe1",
+    "adapter_config.json": "0db1fd12dcab6a7ac615622dca7c20a2bfab2a71315a6c58945f448d112e88a0",
+    "adapter_model.safetensors": "12bdcf5af9161169b180f2cf2dc82015481ad4680553f3c38825e4ce17a2e0ba",
+    "chat_template.jinja": "ea210e5b4997b7b1d3af5ee3ad34e7677ffe38df7469e8d88089789b5a27fae5",
+    "joint_head.safetensors": "29c6c48b3912997a389e8d46cab87da6596b7f55d1435a30cc103b0fcab410c5",
+    "joint_head_config.json": "9ec32207deca79a5ec809cb8306c8222d435163da3800e6fdb42e8789a69b8f8",
+    "processor_config.json": "14932921ca485d458a04dafd8069fbb0a4505622a48208d19ed247115801385b",
+    "tokenizer.json": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4",
+    "tokenizer_config.json": "1a71fa1e006db5fddc1903926f8d645a608a598504e630c1d82fb7057ee30978",
+    "unsloth_decision_config.json": "38a82e265362e2e863d5108e78cfc9927f744b4befd3ceffab5be35c738fd31f"
+  }
+}
