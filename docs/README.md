@@ -1,20 +1,31 @@
 # EMBER documentation
 
-| I want to… | Start here |
+New here? [Try a decision](../README.md#try-a-decision) in the main README, then follow it through the code with the [walkthrough](GUIDE.md).
+
+| I want to… | Go to |
 | --- | --- |
-| Download a trained model | [Weights and GPU inference](CHECKPOINTS.md) |
-| Read the research journal | [Two people. One doorway. Who moves first?](../blog/README.md) |
-| Try one decision | [Interactive README](../README.md#try-a-decision) |
-| Understand a person’s view | [Walkthrough and glossary](GUIDE.md) |
-| Check the results and limits | [Model card](MODEL.md) and [aggregate counts](../examples/results.json) |
-| See what went wrong | [Experiments and failures](EXPERIMENTS.md) |
-| Change the code | [Contributing](../CONTRIBUTING.md) and [local verification](../AGENTS.md) |
-| Report a vulnerability | [Security](../SECURITY.md) |
+| Download and run a trained model | [Checkpoint guide](CHECKPOINTS.md) |
+| Understand what one person sees | [Walkthrough and glossary](GUIDE.md) |
+| Check the human-view results and their limits | [Model card](MODEL.md) and [aggregate counts](../examples/results.json) |
+| Learn what we tried and what failed | [Experiments and failures](EXPERIMENTS.md) |
+| Read the story behind the research | [Two people. One doorway. Who moves first?](../blog/README.md) |
+| Look up the T2 planner’s settings | [T2 rollout planner](P1_T2_ROLLOUT.md) |
+| Change the code | [Contributing guide](../CONTRIBUTING.md) and [test policy](../AGENTS.md) |
+| Report a vulnerability | [Security policy](../SECURITY.md) |
 
-## What ships in this snapshot
+## What’s included
 
-The package includes the simulator, scenario generators, planners, partial-view observer, model adapters and reinforcement learning code. The CPU example uses a synthetic observation. [Aggregate results](../examples/results.json) are an extract of the completed human-view report. See [the experiment history](EXPERIMENTS.md) for the earlier full-map work.
+- The simulator, scenario generators and rule-based planners
+- The observer that works out what each person can see
+- The model adapters, supervised training code and reinforcement learning code
+- A synthetic sample room that runs on a CPU
+- [Aggregate results](../examples/results.json) from the completed human-view report
+- Five trained full-map checkpoints, available as [release downloads](CHECKPOINTS.md)
 
-The snapshot excludes private development history, workstation logs, authorization records, collection tools tied to the original host, raw training runs and the human-view checkpoint. Five trained full-map checkpoints are available as [release downloads](CHECKPOINTS.md). Historical runners and audit modules can reference inputs outside this distribution. Only the public examples and self-contained tests are intended to run from this checkout. The original development suite also covers operations and private evidence.
+## What’s not included
 
-The [T2 configuration](P1_T2_ROLLOUT.md) records the settings checked by the rollout planner tests.
+- The human-view checkpoint and its training rows
+- Raw training runs, workstation logs and authorization records
+- Private development history and collection tools tied to the original machine
+
+Only the public examples and self-contained tests are meant to run from this checkout. Some historical runners and audit modules refer to files that aren’t in this repository, so expect them to fail here. The original development suite also covered operations and private evidence.

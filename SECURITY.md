@@ -1,7 +1,21 @@
-# Reporting a security issue
+# Security policy
 
-Please keep suspected vulnerabilities and leaked credentials out of public issues and pull requests. Use the repository’s Security tab to report a vulnerability privately when available. Otherwise contact a maintainer privately through the organization’s GitHub profile before sharing sensitive details.
+## Report a security issue
 
-Include the affected commit, a minimal synthetic example and what you observed. Remove tokens, personal data and private file paths. Never attach model credentials, training data or sealed evaluation material.
+Please don’t post suspected vulnerabilities or leaked credentials in public issues or pull requests.
 
-This simulator is research software. It has no validation for emergency response or real-world evacuation guidance.
+Instead, [send a private report on GitHub](https://github.com/anantamlab/anantam-ember/security/advisories/new). Only you and the maintainers can see it.
+
+If you can’t use that form, use the contact details on the [organization’s GitHub profile](https://github.com/anantamlab). Ask for a private channel before you share sensitive details.
+
+## What to include
+
+- The commit you tested
+- A minimal example that uses synthetic data
+- What you expected and what happened
+
+Remove tokens, personal data and private file paths first. Never attach model credentials, training data or sealed evaluation material.
+
+## Safe use
+
+EMBER is research software for simulated environments. It has no validation for emergency response or real-world evacuation guidance.

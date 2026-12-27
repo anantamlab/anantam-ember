@@ -1,4 +1,4 @@
-"""Verify a released EMBER checkpoint and choose an action per active person."""
+"""Check a downloaded EMBER checkpoint, then choose a move for each active person."""
 import argparse
 import hashlib
 import json
@@ -19,7 +19,8 @@ def extract_verified(archive, destination, registry):
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
         entry = next((m for m in registry.values() if m["sha256"] == digest), None)
         if entry is None:
-            raise ValueError("Unknown checkpoint or damaged download. Check examples/checkpoints.json.")
+            raise ValueError("Unknown checkpoint or damaged download. Download the ZIP again, "
+                             "or compare its SHA-256 with examples/checkpoints.json.")
         stream.seek(0)
         with zipfile.ZipFile(stream) as source:
             for name, expected in entry["files"].items():
@@ -42,9 +43,10 @@ def decide(adapter, cfg, observation):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", type=Path, help="EMBER model ZIP from the GitHub release")
-    parser.add_argument("--observation", type=Path, default=HERE / "observation.json")
-    parser.add_argument("--verify-only", action="store_true", help="CPU verification without model loading")
+    parser.add_argument("archive", type=Path, help="model ZIP from the GitHub release, still zipped")
+    parser.add_argument("--observation", type=Path, default=HERE / "observation.json",
+                        help="JSON file that describes the room (default: the sample room)")
+    parser.add_argument("--verify-only", action="store_true", help="check the download on a CPU, then stop without loading the model")
     args = parser.parse_args()
     registry = json.loads((HERE / "checkpoints.json").read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory() as tmp:

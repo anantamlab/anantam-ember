@@ -1,25 +1,47 @@
 # Contributing to EMBER
 
-Start with the [CPU example](README.md#run-it-locally). A useful first change might show a case where a wall hides an exit or where two people try to enter the same cell. Use a small synthetic room and describe what you expected to happen.
+Thanks for helping to improve EMBER. If this is your first change, [run the CPU example](README.md#run-it-locally), then add a small case you find interesting. For example, show a wall hiding an exit or two people trying to enter the same cell. Use a small synthetic room and describe what you expected to happen.
 
-Read [AGENTS.md](AGENTS.md) before making changes. Keep scenario seeds, hidden state and future outcomes out of the model input. Keep evaluation data out of training. Never include access tokens, private checkpoints, raw logs or data from sealed evaluations in a patch.
+Found a security problem? Follow the [security policy](SECURITY.md) instead of opening a public issue or pull request.
 
-## Local checks
+## Before you start
 
-Use Python 3.11 in an activated virtual environment. Run the tests closest to your change as you work.
+Read the [test policy and research rules](AGENTS.md). Three rules protect the experiments:
+
+- Keep scenario seeds, hidden state and future outcomes out of the model’s input.
+- Keep evaluation data out of training.
+- Never include access tokens, private checkpoints, raw logs or data from sealed evaluations in a change.
+
+## Test as you work
+
+Use Python 3.11 in an activated virtual environment. Install the test dependencies, then run the tests closest to your change.
 
 ```sh
 python -m pip install -e ".[test]"
 python -m pytest -q tests/test_human_view.py
 ```
 
-Commit the changes locally. Before pushing, run the verifier on the clean commit. For the full tier add `--with-slow` to the run command. Follow [the test policy](AGENTS.md) for when that tier applies.
+## Verify before you push
 
-```sh
-python scripts/verify_local.py run --python python
-python scripts/verify_local.py status
-```
+GitHub Actions doesn’t run these checks, so you need to run them on your machine.
 
-Wait for PASS. If a test fails, keep the output, fix the problem and verify the new commit. GitHub Actions does not run these checks. Set `EMBER_VERIFY_REQUIRE=3.11` in your shell before pushing.
+1. Commit your changes locally. The verifier needs a clean commit.
+2. Run the verifier.
 
-In your pull request, explain what changed and how to reproduce it. Include the verified commit, Python version, tier, pass and failure counts, errors, skips, expected failures, unexpected passes and exit code. Describe any result you could not reproduce. Use [private reporting](SECURITY.md) for security concerns.
+   ```sh
+   python scripts/verify_local.py run --python python
+   python scripts/verify_local.py status
+   ```
+
+   Add `--with-slow` to the `run` command if your change needs the full tier. The [test policy](AGENTS.md#test-before-pushing) explains when it does.
+
+3. Wait for `PASS`. If a test fails, keep the output, fix the problem and verify the new commit.
+4. Set `EMBER_VERIFY_REQUIRE=3.11` in your shell, then push.
+
+## Open a pull request
+
+Explain what changed, why, and how to reproduce it. Mention any result you couldn’t reproduce. Then include these details from the verifier:
+
+- commit SHA, Python version and tier
+- counts for passed, failed, errors, skipped, expected failures and unexpected passes
+- exit code
