@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ember-v1"
 version = "0.1.0"
-description = "Research models that choose each person's next move in a simulated building fire"
+description = "EMBER decision models for fire evacuation"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

@@ -2,103 +2,107 @@
 
 [Documentation](README.md) / Walkthrough
 
-See what one simulated person sees, change their view and find the code behind each step. This walkthrough runs on a CPU and never loads a trained model.
+See what the decision model reads, how a decision is asked and where to find the code. Everything on this page runs on a CPU without a trained model.
 
-[Set up the repository](../README.md#run-it-locally), then run:
+[Set up the repository](../README.md#run-it-locally) first.
+
+## 1. See what the model reads
 
 ```sh
-python examples/view.py --radius 2
+ember-v1 encode examples/observation.json
 ```
-
-Every run starts from step 8 of the same [synthetic room](../examples/observation.json), with nothing remembered from earlier steps.
-
-## Read the map
 
 ```text
-..E..
-#....
-#.@P.
-.....
-....E
+STEP=8 SIZE=5x6
+RULES={"conflict_resolution":"lowest_id_wins","enter_fire":"blocked", …}
+EXITS=E1@0,3;E2@4,5
+GRID #=wall F=fire P=active E=exit .=empty
+F..E..
+F#....
+.#.PP.
+......
+.....E
+ACTIVE_PEOPLE=2
+PERSON P10 @ 2,3
+PERSON P2 @ 2,4
 ```
 
-North is at the top.
-
-| Symbol | Meaning |
+| Line | What it tells the model |
 | --- | --- |
-| `@` | You |
-| `P` | Another active person |
-| `E` | Exit |
-| `.` | Clear floor |
-| `#` | Wall or the edge of the map |
-| `F` | Fire |
-| `?` | A cell you know nothing about |
+| `STEP`, `SIZE` | It’s step 8, in a building of 5 rows and 6 columns. |
+| `RULES` | How fire spreads and how conflicts are settled. The full line is longer than shown here. |
+| `EXITS` | Exit `E1` is at row 0, column 3. Exit `E2` is at row 4, column 5. |
+| `GRID` | The map. North is at the top, and counting starts at 0. |
+| `PERSON` | Each person who needs a decision, with their row and column. |
 
-One exit is two rows up. The other is two rows down and two columns to the right. The output shows them as `EXITS -2,+0;+2,+2`, with rows first and columns second. The offsets are relative to you, because the input never includes your absolute position.
+The room also has a person `P3`, who has already evacuated. The model doesn’t need to decide for them, so they aren’t in the text.
 
-## Change the view
+## 2. Change how the room is written
 
 | Run | What changes |
 | --- | --- |
-| `python examples/view.py --radius 2 --person P2` | You become the other person, so your neighbour is now to the west. |
-| `python examples/view.py --radius 1` | Neither exit is in view, so the hint switches from `exit` to `explore`. |
-| `python examples/view.py --radius 2 --no-hints` | The `ROUTE` line disappears. |
-| `python examples/view.py --person P3` | The example stops with an error. P3 has already evacuated and has no decision to make. |
+| `ember-v1 encode examples/observation.json --mode coords` | Walls and fire become lists of positions instead of a drawing. |
+| `ember-v1 encode examples/observation.json --local-neighbors` | Each person’s line also names what is north, south, east and west of them. |
 
-The room itself stays the same each time.
+The five models you can download use the drawn map.
 
-## Find the code
+## 3. See how a decision is asked
+
+```sh
+ember-v1 prepare examples/teacher_trace.json --question-style compact
+```
+
+This prints one training example. It contains the room (`state`), one multiple-choice question per person (`questions`) and the example answer (`gold`):
+
+```json
+{"P10": "north", "P2": "south"}
+```
+
+During training, the model learns to score the example answer higher. When it runs, it picks the move with the highest score for each person.
+
+## 4. Find the code
 
 | Question | Start here |
 | --- | --- |
-| Who gets a decision? | [Observation validation](../src/ember_v1/contract.py) and [the example](../examples/view.py) |
-| Which cells can I see or remember? | [`HumanObserver` and `ViewConfig`](../src/ember_v1/human_view.py) |
-| What text reaches the model? | [`encode_view`](../src/ember_v1/human_encoding.py) |
-| Who provides the demonstrations? | [The rule-based teacher](../src/ember_v1/human_teacher.py) |
+| Who gets a decision? | [Observation validation](../src/ember_v1/contract.py) |
+| What text reaches the model? | [`encode_observation`](../src/ember_v1/encoding.py) |
+| How does a trained model decide? | [`decide.py`](../examples/decide.py) and [`StudentPolicy`](../src/ember_v1/student_run.py) |
 | What happens when moves conflict? | [Movement rules](../src/ember_v1/sim/movement.py) and [the simulator](../src/ember_v1/sim/simulator.py) |
-| How did the model learn? | [Imitation](../src/ember_v1/human_dagger.py) and [per-person reinforcement learning](../src/ember_v1/human_ppo.py) |
+| How did the model learn from planners? | [Supervised training](../src/ember_v1/student_train.py) |
+| How did it learn by trial and error? | [PPO](../src/ember_v1/rl_ppo.py) and [online training](../src/ember_v1/rl_online.py) |
 
-To carry memory from one step to the next, keep the same observer and pass it the previous step record with the new observation. The [memory test](../tests/test_human_view.py) shows this. It walks toward an exit, walks back out of sight, then checks the result with memory on and off.
+## 5. Check a published result
 
-## Check a published result
-
-Run this in a Python shell from the repository root. It recalculates the evacuation rates from the counts in [results.json](../examples/results.json). It doesn’t run a new evaluation.
-
-```python
-import json
-from pathlib import Path
-
-report = json.loads(Path("examples/results.json").read_text())
-for name, arm in report["arms"].items():
-    assert arm["people"] == arm["evacuated"] + arm["casualties"] + arm["unresolved"]
-    print(name, f'{arm["evacuated"] / arm["people"]:.2%}')
+```sh
+python blog/read_results.py
 ```
 
-Three lines should show 86.08%: the teacher and the learned model with and without a filter. Random legal moves should show 28.12%. The [model card](MODEL.md) explains what this comparison can and can’t establish.
+This recalculates the EMBER2 [Phase 8 and Phase 9 results](EXPERIMENTS.md#phase-8--does-recovery-hold-up) from the recorded totals. It doesn’t run a new evaluation. For Phase 8 you should see 208 more people evacuated and 227 fewer deaths.
 
 ## Terms used in the reports
 
 **People and outcomes**
 
 - An **active** person is still inside and needs a decision.
-- An **unresolved** person is still inside when the step limit is reached.
+- An **unresolved** person is still inside when time runs out.
 
-**Choosing moves**
+**Making decisions**
 
-- A **policy** chooses an action from an observation.
-- A **mask** removes disallowed moves before the policy chooses. Decisions made without a mask are **raw**.
-- A **route hint** estimates how many steps each choice would leave between you and a goal.
+- A **decision model** scores a fixed set of choices and returns one of them. It doesn’t write free text.
+- A **policy** is anything that chooses moves, such as a planner or a trained model.
+- A **mask** removes illegal moves before the policy chooses. Decisions made without a mask are **raw**.
 
 **Training**
 
-- A **teacher** is a policy that provides examples for another policy, the **student**, to learn from.
+- A **teacher** is a planner that provides examples for a **student** model to learn from.
+- **Supervised learning**, or imitation, means copying the teacher’s examples.
 - **DAgger** stands for dataset aggregation. The student acts, and the teacher labels what it should have done in the situations it reached.
-- **PPO** stands for proximal policy optimization. It is a reinforcement learning method that adjusts action probabilities using rewards from simulated episodes.
-- A **counterfactual** comparison replays one moment with a different action to see what would have changed.
+- **PPO** stands for proximal policy optimization. It is a reinforcement learning method: the model tries moves in the simulator and learns from the outcome.
+- A **counterfactual** (CF) comparison replays one moment with a different move to see what would have changed.
 
 **Testing**
 
 - A **family** is a group of related building layouts. Keeping a family together stops near-copies of a training building from appearing in a test.
-- A **selection panel** is a set of scenarios used to choose a checkpoint.
-- A **report panel** is a separate set used once, to measure the chosen checkpoint.
+- A **selection panel** is a set of scenarios used to choose a model.
+- A **report panel** is a separate set used to measure the chosen model.
 - The **sealed** evaluation is a final held-out set that remains unopened.

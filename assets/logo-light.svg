@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 745 208" role="img" aria-label="EMBER">
+  <title>EMBER</title>
+  <defs><linearGradient id="ember" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8A1F"/><stop offset="1" stop-color="#D93A12"/></linearGradient></defs>
+  <g>
+    <rect x="0" y="68" width="60" height="60" rx="15" fill="#F9C98D"/>
+    <rect x="136" y="68" width="60" height="60" rx="15" fill="#F9C98D"/>
+    <rect x="68" y="0" width="60" height="60" rx="15" fill="#0B8A78"/>
+    <rect x="68" y="68" width="60" height="60" rx="15" fill="#12263C"/>
+    <rect x="68" y="136" width="60" height="60" rx="15" fill="url(#ember)"/>
+    <path d="M98.0 45V17M86.0 28L98.0 16L110.0 28" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path transform="translate(0 136)" d="M98.0 9c3 10 15 15 15 28a15 15 0 0 1-30 0c0-7 4-11 7-16 2 4 4 5 5 5 1-6-1-11 3-17z" fill="#FFF3DC"/>
+    <circle cx="98.0" cy="89.0" r="8.5" fill="#FFF3DC"/>
+    <path d="M83.0 116.0a15 14 0 0 1 30 0z" fill="#FFF3DC"/>
+  </g>
+  <g transform="translate(248 48)"><g fill="none" stroke="#12263C" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"><path d="M58 0H0V100H58M0 50H48" transform="translate(0 0)"/><path d="M0 100V0L41 58L82 0V100" transform="translate(94 0)"/><path d="M0 0H34a24 25 0 0 1 0 50H0M34 50h6a25 25 0 0 1 0 50H0V0" transform="translate(212 0)"/><path d="M58 0H0V100H58M0 50H48" transform="translate(313 0)"/><path d="M0 100V0H36a27 27 0 0 1 0 54H0M34 54L64 100" transform="translate(407 0)"/></g></g>
+</svg>

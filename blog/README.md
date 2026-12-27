@@ -6,7 +6,7 @@ We set out to teach an AI to guide a crowd through a simulated fire. It learned 
 
 [Download the interactive edition](https://github.com/anantamlab/anantam-ember/releases/download/ember-v1.0/EMBER-journal.html) · [Results data](ember2-results.csv) · [Calculation](read_results.py) · [Model downloads](../docs/CHECKPOINTS.md)
 
-> This is the Markdown version of our [interactive article](index.html). It covers three separate pieces of research: the full-map EMBER models, the human-view experiment and the later EMBER2 work. Their results can’t be compared directly. The article and its illustrations use the [Apache 2.0 license](LICENSE).
+> This is the Markdown version of our [interactive article](index.html). It covers the EMBER decision models and the later EMBER2 research. Each experiment used its own scenarios, so compare results only within one table. The article and its illustrations use the [Apache 2.0 license](LICENSE).
 
 ![Paper model of a building with a fire, a queue in a corridor and a green exit.](doorway.png)
 
@@ -181,19 +181,7 @@ Which version went forward? **PPO alone, update 16.** It had earned the higher s
 
 ## What if we changed what the model could see?
 
-Two related experiments are easy to confuse. One asked what a person could do from a limited point of view. The other gave a model the whole floor. They used different information, different scenarios and different training paths.
-
-### At eye level
-
-In the human-view experiment, the model could see up to four squares along lines of sight. It had memory, route hints and only learned where exits were by seeing them. We collected 43,019 initial training rows. On a later check, its decisions agreed with the teacher on 20,358 of 20,386 student decisions. That was enough to stop gathering more rounds of corrections.
-
-The first reinforcement learning attempt stopped because we couldn’t reproduce its action probabilities closely enough. Changing which examples were processed together had changed the arithmetic. Preserving the original groups fixed the replay problem. The repaired run completed 64 updates, and the selection rule picked update 20.
-
-On 32 separate reporting families, the chosen model and the rule-based teacher each evacuated **303 of 352 people**. That was encouraging for that particular task. It doesn’t tell us that seeing less helps. The hints, teacher and buildings all differed from the full-map study.
-
-### Looking down on the whole floor
-
-For the first full-view EMBER2 experiment, we made a separate input for each person. It showed the whole public map, marked the person being asked to move and included the four neighbouring squares, the last action and what happened. A person who walked into an obstruction could now see that the previous attempt had failed.
+For the first EMBER2 experiment, we made a separate input for each person. It showed the whole public map, marked the person being asked to move and included the four neighbouring squares, the last action and what happened. A person who walked into an obstruction could now see that the previous attempt had failed.
 
 ![Paper floor plans show an example route, a wrong turn and two people finding a way forward.](views.png)
 
@@ -420,7 +408,7 @@ The article draws on the EMBER2 V1 research record dated 26 December 2026. The i
 * Original question and simulator · `docs/HLD.md` and `docs/P1_SIMULATOR_PARITY.md`
 * Planner selection and dataset · `docs/P1_09_CONFIRMATION_RESULT.md` and `docs/P1_17_RESULTS.md`
 * Workstation comparison and reinforcement learning · `handoff/r19/EMBER_R19_FINAL_REPORT.md` and `docs/RL_RESULTS_HANDOFF.md`
-* Partial and full views · `docs/HUMAN_POV_REPORT.md` and `docs/FULL_VIEW_REPORT.md`
+* Full view · `docs/FULL_VIEW_REPORT.md`
 * History and earlier experiments · `docs/RESEARCH_RECORD.md`
 * Training and model design · `docs/RECOVERY_REPRODUCTION.md` and `docs/RECOVERY_MODEL_CARD.md`
 * First recovery experiment · `data/rl/evidence/recovery07/PHASE7.md`
