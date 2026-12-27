@@ -1,6 +1,6 @@
 # Contributing to EMBER
 
-Thanks for helping to improve EMBER. If this is your first change, [run the CPU example](README.md#run-it-locally), then add a small case you find interesting. For example, show a wall hiding an exit or two people trying to enter the same cell. Use a small synthetic room and describe what you expected to happen.
+Thanks for helping to improve the EMBER decision model. If this is your first change, [run the CPU example](README.md#run-it-locally), then add a small case you find interesting. For example, show two people trying to enter the same cell. Use a small synthetic room and describe what you expected to happen.
 
 Found a security problem? Follow the [security policy](SECURITY.md) instead of opening a public issue or pull request.
 
@@ -18,7 +18,7 @@ Use Python 3.11 in an activated virtual environment. Install the test dependenci
 
 ```sh
 python -m pip install -e ".[test]"
-python -m pytest -q tests/test_human_view.py
+python -m pytest -q tests/test_decide.py
 ```
 
 ## Verify before you push

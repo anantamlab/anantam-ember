@@ -1,175 +1,326 @@
-# EMBER
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" alt="EMBER" width="420">
+  </picture>
+</h1>
 
-**EMBER is a research model that chooses the next move for each person in a simulated building fire.** It reads the scene and scores five actions for everyone still inside: north, south, east, west or stay. A simulator then resolves all the moves together. If two people choose the same doorway, only one may get through.
+<p align="center">
+  <strong>A fire evacuation decision model.</strong><br>
+  Show it a building on fire. It decides the next move for every person inside.
+</p>
 
-This repository contains the simulator, the planners that taught the model, the training code and a record of the experiments, including the ones that failed. You can [download five trained checkpoints](docs/CHECKPOINTS.md) or explore a decision on an ordinary CPU.
+<p align="center">
+  <a href="#what-is-ember"><img src="https://img.shields.io/badge/type-decision_model-D93A12" alt="Type: decision model"></a>
+  <a href="https://huggingface.co/unsloth/Qwen3.5-2B"><img src="https://img.shields.io/badge/base-Qwen3.5--2B-12263C" alt="Base model: Qwen3.5-2B"></a>
+  <a href="#download-a-model"><img src="https://img.shields.io/badge/downloads-5_trained_models-0B8A78" alt="Downloads: 5 trained models"></a>
+  <a href="https://github.com/anantamlab/anantam-ember/releases/latest"><img src="https://img.shields.io/github/v/release/anantamlab/anantam-ember?color=F28A3C&label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white" alt="Python 3.11">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-555555" alt="Code license: MIT"></a>
+  <a href="blog/LICENSE"><img src="https://img.shields.io/badge/models-Apache_2.0-555555" alt="Model license: Apache 2.0"></a>
+</p>
 
-> [!WARNING]
-> EMBER is for research in simulation. Never use it to guide people in a real emergency.
-
-[Try a decision](#try-a-decision) · [Run a trained model](#run-the-model) · [See the results](#results) · [Read the story](blog/README.md) · [Browse the documentation](docs/README.md)
+<p align="center">
+  <a href="#try-a-decision">Try a decision</a> ·
+  <a href="#run-it-locally">Run it</a> ·
+  <a href="#download-a-model">Download</a> ·
+  <a href="#experiments-and-results">Results</a> ·
+  <a href="blog/README.md">Read the story</a> ·
+  <a href="docs/README.md">Docs</a>
+</p>
 
 [![A paper model of a burning building, a queue in the corridor and an exit](blog/doorway.png)](blog/README.md)
 
-**[Two people. One doorway. Who moves first?](blog/README.md)** Sathvik A R and Sankalp H S tell the story of EMBER in ten chapters. The [interactive edition](https://github.com/anantamlab/anantam-ember/releases/download/ember-v1.0/EMBER-journal.html) works offline and lets you play both turns at the doorway.
+## What is EMBER?
 
-## Two kinds of model
+EMBER is a **decision model** built on Qwen3.5-2B. It doesn’t chat or write text. It reads a map and makes one decision for each person who is still inside.
 
-EMBER has been trained on two versions of the problem. They use different inputs and were tested on different scenarios, so their results can’t be compared directly.
-
-| | Full map | Human view |
+| 1. You give it | 2. It scores five moves | 3. You get one decision per person |
 | --- | --- | --- |
-| What the model sees | The whole public map | What one person can see, plus the terrain and exits they remember |
-| What it decides | Moves for up to 100 people at a time | One person’s move at a time |
-| Can I download it? | Yes, [five checkpoints](docs/CHECKPOINTS.md) | No, but the code and [aggregate results](examples/results.json) are here |
-| Where can I read more? | [Checkpoint guide](docs/CHECKPOINTS.md) | [Model card](docs/MODEL.md) |
+| A map with walls, exits, fire and people | North, south, east, west or stay | `{"P10": "south", "P2": "south"}` |
+
+A simulator then moves everyone at the same time, lets the fire spread and asks EMBER again. The hard part is the crowd. Two people can choose the same doorway, and only one may get through.
+
+> [!WARNING]
+> EMBER works in simulation only. Never use it to guide people in a real emergency.
 
 ## Try a decision
 
-Put yourself in the [sample room](examples/observation.json) as person `P10`. You can see two cells in each direction, and north is up. You are `@`, another person is `P`, exits are `E`, walls are `#` and clear floor is `.`.
+This is the [sample room](examples/observation.json), exactly as EMBER reads it.
 
 ```text
-..E..
-#....
-#.@P.
-.....
-....E
+F..E..
+F#....
+.#.PP.
+......
+.....E
 ```
 
-Which way would you go? Open a choice to compare it with the route planner’s estimate.
+`F` is fire, `#` is a wall, `E` is an exit, `P` is a person and `.` is empty floor. The person on the left is `P10`, and the one on the right is `P2`.
+
+Where would you send them?
 
 <details>
-<summary>North, toward the upper exit</summary>
+<summary><strong>See what EMBER decided</strong></summary>
 
-The next cell is clear. The planner estimates that you’d be one step from the exit after this move, as long as the path stays open.
+| Person | EMBER V1 | Example answer in this repository |
+| --- | --- | --- |
+| `P10` | South | North |
+| `P2` | South | South |
 
-</details>
-
-<details>
-<summary>East, toward the lower exit</summary>
-
-Someone is standing in that cell. Whether you can enter depends on where they go and how the simulator resolves everyone’s moves. The planner estimates three steps left after this move, but a route estimate can’t predict a collision.
-
-</details>
-
-<details>
-<summary>South, west or stay</summary>
-
-Moving south or west leaves an estimated three steps. Staying leaves two. These estimates use only what you can see now, so they can’t tell you where the fire will spread.
-
-</details>
-
-<details>
-<summary>What if I could see only one cell away?</summary>
-
-```text
-...
-.@P
-...
-```
-
-Both exits disappear from view. With nothing to remember, the planner changes its goal from `exit` to `explore`. In a running simulation, you would still remember an exit after walking away from it.
+V1 sent both people south, toward the exit in the bottom corner. The [example answer](examples/teacher_trace.json) splits them between the two exits.
 
 </details>
 
 ## Run it locally
 
-This example prints the text a human-view model would receive. It doesn’t load a trained model, so Python 3.11 and a CPU are all you need.
+**You need Python 3.11.** The first three steps work on any computer. Only step 4 needs a GPU.
 
-1. Clone the repository.
+**1. Get the code**
 
-   ```sh
-   git clone https://github.com/anantamlab/anantam-ember.git
-   cd anantam-ember
-   ```
+```sh
+git clone https://github.com/anantamlab/anantam-ember.git
+cd anantam-ember
+```
 
-2. Create and activate a virtual environment.
+**2. Install it**
 
-   Windows PowerShell:
+On Windows PowerShell:
 
-   ```powershell
-   py -3.11 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   ```
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[test]"
+```
 
-   macOS or Linux:
+On macOS or Linux:
 
-   ```sh
-   python3.11 -m venv .venv
-   source .venv/bin/activate
-   ```
+```sh
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[test]"
+```
 
-   If PowerShell blocks the activation script, skip activation and replace `python` in the commands below with `.\.venv\Scripts\python.exe`.
+If PowerShell blocks the activation script, skip that line. Use `.\.venv\Scripts\python.exe` instead of `python`, and `.\.venv\Scripts\ember-v1.exe` instead of `ember-v1`.
 
-3. Install EMBER and print the view.
+**3. See what EMBER reads**
 
-   ```sh
-   python -m pip install -e ".[test]"
-   python examples/view.py --radius 2
-   ```
+```sh
+ember-v1 encode examples/observation.json
+```
 
-You should see the map from [Try a decision](#try-a-decision), followed by `NEXT north=floor south=floor east=person west=floor`. Now change one thing at a time.
+This prints the map above, the rules of the simulation and the list of people who need a decision.
 
-| To… | Run |
-| --- | --- |
-| Hide both exits | `python examples/view.py --radius 1` |
-| See the room as the other person | `python examples/view.py --radius 2 --person P2` |
-| Remove the route hint | `python examples/view.py --radius 2 --no-hints` |
-| Test sight and memory | `python -m pytest -q tests/test_human_view.py` |
+**4. Get decisions from a trained model**
 
-The [walkthrough](docs/GUIDE.md) explains each line of the output and links to the code behind it.
-
-## Run the model
-
-Getting decisions from a trained checkpoint needs Linux or WSL2 and an NVIDIA GPU. [Set up the GPU environment](docs/CHECKPOINTS.md#get-decisions-on-a-gpu), download [EMBER V1 (115 MB)](https://github.com/anantamlab/anantam-ember/releases/download/ember-v1.0/ember-v1.zip) to the repository root and run it on the sample room.
+This step needs Linux or WSL2 and an NVIDIA GPU. [Set up the GPU environment](docs/CHECKPOINTS.md#get-decisions-on-a-gpu), save [EMBER V1](https://github.com/anantamlab/anantam-ember/releases/download/ember-v1.0/ember-v1.zip) in the project folder, then run:
 
 ```sh
 python examples/decide.py ember-v1.zip
 ```
 
-On our reference machine, V1 chose `south` for both people still inside.
-
 ```json
 {"P10": "south", "P2": "south"}
 ```
 
-V1 learned from planner demonstrations. The other [four checkpoints](docs/CHECKPOINTS.md#pick-a-checkpoint) continued training with reinforcement learning. Each ZIP contains a trained LoRA adapter and a decision head for the same frozen Qwen3.5-2B base model.
+## Download a model
 
-## Results
+Not sure which one to pick? Start with **V1**. You need only one ZIP.
 
-### Human view
+| Model | How it learned | Size |
+| --- | --- | ---: |
+| [**V1**](https://github.com/anantamlab/anantam-ember/releases/download/ember-v1.0/ember-v1.zip) | Copied good decisions from planners | 115 MB |
+| [**R20**](https://github.com/anantamlab/anantam-ember/releases/download/ember-v1.0/ember-r20.zip) | V1, then a short round of learning by trial and error | 180 MB |
+| [**R21**](https://github.com/anantamlab/anantam-ember/releases/download/ember-v1.0/ember-r21-u96.zip) | V1, then a longer round of trial and error | 180 MB |
+| [**R22 PPO**](https://github.com/anantamlab/anantam-ember/releases/download/ember-v1.0/ember-r22-ppo-u16.zip) | R21, then more trial and error | 180 MB |
+| [**R22 PPO + CF**](https://github.com/anantamlab/anantam-ember/releases/download/ember-v1.0/ember-r22-cf-u24.zip) | R21, then trial and error plus “what if?” comparisons | 180 MB |
 
-The human-view model matched a rule-based planner that had the same limited view. Each evacuated **303 of 352 people** within 48 steps, across 32 families of related simulated scenarios.
+The [checkpoint guide](docs/CHECKPOINTS.md) shows how to check a download and run it.
 
-| Decision maker | Evacuated | Casualties | Still inside at the limit |
+## Experiments and results
+
+Every experiment, with what we asked and what we got. In these tables:
+
+- **Evacuated** means the person got out.
+- **Died** means the person died in the simulation.
+- **Still inside** means time ran out first.
+
+Each experiment used its own buildings and people. **Compare numbers inside one table, not between tables.** The [full experiment history](docs/EXPERIMENTS.md) has the details, including what broke.
+
+### Part 1: EMBER
+
+#### Input size · Can one input hold 200 people?
+
+| People | What we sent | Tokens | Limit | Did it fit? |
+| ---: | --- | ---: | ---: | --- |
+| 200 | Everything | 28,294 | 16,384 | No |
+| 200 | Only the questions | 25,845 | 16,384 | No |
+| 200 | Shortest possible questions | 18,733 | 16,384 | No |
+
+**What it means:** big crowds must be split into groups.
+
+#### Groups · What happens when groups reserve their spots?
+
+| People | Group size | Collisions between groups | Extra people who died or stayed inside |
+| ---: | ---: | --- | ---: |
+| 100 | 50 | 702 → 0 | 123 |
+| 110 | 50 | 1,105 → 0 | 55 |
+| 200 | 80 | 2,131 → 0 | 125 |
+
+**What it means:** the collisions stopped, but the evacuation got worse than planning for everyone at once.
+
+#### Teachers · Which planner should teach EMBER?
+
+| Planner | Died, over 72 scenarios | Good enough to replace T1? |
+| --- | ---: | --- |
+| T1, avoids congestion | 435 | It was the reference |
+| T2, simulates the future | 428 | No |
+| T4, helps the most at-risk first | 419 | No |
+
+**What it means:** the fancier planners weren’t clearly better, so T1 stayed the reference.
+
+#### Run 19 · How much did training help?
+
+| Who made the decisions | Evacuated |
+| --- | ---: |
+| Qwen3.5-2B before training | 2.54% |
+| **EMBER V1** | **15.16%** |
+| EMBER V1, with illegal moves blocked | 23.46% |
+| EMBER V1, with illegal moves blocked and conflicts repaired | 27.37% |
+
+**What it means:** training helped, and simple rules on top helped more.
+
+#### Run 20 · Can EMBER learn by trial and error?
+
+| 129 people | Evacuated | Died | Still inside |
 | --- | ---: | ---: | ---: |
-| Learned model | 303 | 27 | 22 |
-| Learned model with illegal moves filtered out | 303 | 27 | 22 |
-| Rule-based planner | 303 | 28 | 21 |
-| Random legal moves | 99 | 132 | 121 |
+| V1 | 72 | 49 | 8 |
+| R20 | 72 | 52 | 5 |
 
-Keep three limits in mind:
+**What it means:** the training worked, but no more people got out.
 
-- **The model had help.** Its input includes a route hint computed by rules. We haven’t measured how it performs without one.
-- **We can’t credit reinforcement learning.** The earlier supervised model wasn’t tested on these scenarios.
-- **We trained with one seed.** Another seed could give a different result. The final evaluation remains sealed.
+#### Run 21 · Does 16 times more practice help?
 
-### Full map
+| 358 people | V1 | R21 |
+| --- | ---: | ---: |
+| Evacuated | 174 | 174 |
+| Died | – | 3 fewer |
+| Still inside | – | 3 more |
+| Moves that hit a wall | 1,932 | 2,149 |
 
-The figures above don’t describe the models you can download. In Run 22, on a different set of full-map scenarios, V1 evacuated 197 of 473 people. No full-map run has established that reinforcement learning gets more people out than V1.
+**What it means:** a tie again.
 
-[Read the model card](docs/MODEL.md) · [Follow every experiment](docs/EXPERIMENTS.md) · [Check the numbers](examples/results.json)
+#### Run 22 · Does asking “what if?” help?
 
-## What went wrong along the way
+| 473 people | Evacuated | Died | Still inside |
+| --- | ---: | ---: | ---: |
+| V1 | 197 | 114 | 162 |
+| R22 PPO | 193 | 114 | 166 |
+| R22 PPO + CF | 197 | 104 | 172 |
 
-- **The crowd didn’t fit.** The questions for 200 people took 25,845 tokens against an input limit of 16,384. Splitting the crowd into groups helped with size, but people in different groups then competed for the same space. [See the coordination tests](docs/EXPERIMENTS.md#the-map-didnt-fit).
-- **Saving a model changed it.** One training attempt finished all 64 episodes before we found that the save step had rounded its weights. The reloaded model gave different scores. [Read about the five failed attempts](docs/EXPERIMENTS.md#run-20-and-the-five-failed-attempts).
-- **People still block each other.** The human-view model never walked into a wall in its reported test, but 821 of its 3,872 attempted moves were blocked by other people. [See what remains unsolved](docs/EXPERIMENTS.md#where-the-model-still-gets-stuck).
+**What it means:** ten fewer people died than with PPO alone, but there was no clear gain in people getting out.
+
+#### After Run 22 · Could we fix the training?
+
+| Idea | Change in people evacuated | Did it work? |
+| --- | ---: | --- |
+| Reward movement more directly (R23) | −0.25 points | No |
+| Change how much each update can move the model (R24) | – | No model qualified |
+| Show four times as many different examples | −0.11 points | No |
+| Predict whether a move will succeed | – | No, one version answered “moved” every time |
+| Give each person their own feedback | −0.47 points | No |
+| Teach physical limits with a penalty | +0.99 points | Not proven |
+
+**What it means:** none of these gave a gain we could trust.
+
+### Part 2: EMBER2
+
+EMBER2 is our follow-up research. Its models aren’t part of the downloads above.
+
+#### Practice rounds · Should the student or the teacher drive?
+
+| 360 people | Evacuated | Died | Still inside |
+| --- | ---: | ---: | ---: |
+| S0, teacher’s examples only | 124 | 96 | 140 |
+| S1, first mix | 225 | 57 | 78 |
+| **S2, chosen** | **230** | **44** | **86** |
+| S3, student drives | 185 | 55 | 120 |
+
+**What it means:** a mix worked best. Letting the student drive went too far.
+
+#### S2 test · Does it beat V1?
+
+| 1,430 people | Hit a wall or edge | Evacuated | Died | Still inside |
+| --- | ---: | ---: | ---: | ---: |
+| V1 | 9,447 | 703 | 486 | 241 |
+| V1, with illegal moves blocked | 0 | 871 | 376 | 183 |
+| S2 | 0 | 863 | 340 | 227 |
+| T1 planner | 0 | 1,294 | 51 | 85 |
+
+**What it means:** S2 learned to avoid walls, but it didn’t clearly beat V1 with a simple filter. The planner is still far ahead.
+
+#### Phase 6 · Does it help to know what neighbours will do?
+
+| Model | Evacuated |
+| --- | ---: |
+| Small model with neighbour information | 60.75% |
+| Small model without it | 59.86% |
+| R22, with illegal moves blocked | 65.09% |
+
+**What it means:** only a small, uncertain gain, so we kept the simpler model.
+
+#### Phase 7 · Does practising recovery from mistakes help?
+
+| Training method | Evacuated |
+| --- | ---: |
+| Ordinary copying | 66.67% |
+| Recovery practice | 75.16% |
+
+**What it means:** promising, but one comparison model broke our limit on invalid moves. We tested again.
+
+#### Phase 8 · Does recovery practice hold up?
+
+| 4,550 outcomes each | Evacuated | Died | Still inside |
+| --- | ---: | ---: | ---: |
+| Ordinary copying | 3,062 (67.30%) | 947 (20.81%) | 541 (11.89%) |
+| **Recovery practice** | **3,270 (71.87%)** | **720 (15.82%)** | 560 (12.31%) |
+
+**What it means:** 208 more people got out and 227 fewer died. It still failed our own test, because the number still inside had to fall too.
+
+#### Phase 9 · Does it work on new buildings?
+
+| 4,610 outcomes each | Evacuated | Died | Still inside |
+| --- | ---: | ---: | ---: |
+| Ordinary copying | 65.55% | 22.97% | 11.48% |
+| **Recovery practice, chosen** | **69.13%** | **18.31%** | 12.56% |
+| Recovery with extra practice | 71.30% | 16.64% | 12.06% |
+| Targeted corrections | 70.61% | 16.57% | 12.82% |
+
+**What it means:** the gain held on new buildings, and so did the problem of people left inside.
+
+#### Phase 10 · Does the model repeat its own decisions?
+
+| Check | Result |
+| --- | --- |
+| Decisions compared, per run | 4,796 pairs over 1,072 steps |
+| Two fresh runs match the saved decisions? | Yes |
+
+**What it means:** the chosen model gives the same answers when you run it again on the same setup.
+
+## What still doesn’t work
+
+- **People block each other.** EMBER2 learned not to walk into walls, but its people still compete for the same squares.
+- **Some people are left inside.** Recovery practice got more people out without reducing the number left behind.
+- **A good planner still wins.** In the S2 test, T1 evacuated 1,294 people and S2 evacuated 863.
+
+## Read the story
+
+**[Two people. One doorway. Who moves first?](blog/README.md)** Sathvik A R and Sankalp H S tell the story of EMBER in ten chapters. You can also [download the interactive version](https://github.com/anantamlab/anantam-ember/releases/download/ember-v1.0/EMBER-journal.html) and play both turns at the doorway.
 
 ## Contribute
 
-Start with the [contributing guide](CONTRIBUTING.md). To report a vulnerability, follow the [security policy](SECURITY.md) instead of opening a public issue.
+Read the [contributing guide](CONTRIBUTING.md) to get started. To report a security problem, use the [security policy](SECURITY.md).
 
 ## License
 
-The code and guides are released by Anantam Labs and contributors under the [MIT License](LICENSE). The [research article](blog/LICENSE) and the model archives use Apache 2.0. Third-party dependencies and external models keep their own terms.
+Anantam Labs and contributors release the code and guides under the [MIT License](LICENSE). The [article](blog/LICENSE) and the model downloads use Apache 2.0. Other projects that EMBER depends on keep their own licenses.

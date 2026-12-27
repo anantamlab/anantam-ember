@@ -1,49 +1,72 @@
-# Experiments and failures
+# Experiments and results
 
 [Documentation](README.md) / Experiments
 
-This is the history of the experiments that led to EMBER’s current models, including the ones that failed. If a term is new to you, check the [glossary](GUIDE.md#terms-used-in-the-reports). For the same story told at a slower pace, read the [research article](../blog/README.md).
+This is the full record of the experiments behind the EMBER decision model, including the ones that failed. Each experiment ends with a table of its results. If a word is new to you, check the [glossary](GUIDE.md#terms-used-in-the-reports).
 
-| Stage | Question | Answer |
-| --- | --- | --- |
-| [Input size](#the-map-didnt-fit) | Can one input hold a crowd of 200? | No. The questions alone exceeded the limit. |
-| [Teachers](#which-planner-should-teach-the-model) | Does a more complex planner beat T1? | Not by the criteria we set. T1 remained the reference. |
-| [Run 19](#run-19--what-did-external-rules-add) | How much comes from the model and how much from added rules? | The model evacuated 15.16% alone and 27.37% with added rules. |
-| [Run 20](#run-20-and-the-five-failed-attempts) | Can we train with reinforcement learning and reload the result exactly? | Yes, on the sixth attempt. The evacuation rate didn’t change. |
-| [Run 21](#run-21--would-a-longer-run-help) | Does a longer run help? | No. It tied with the supervised model again. |
-| [Run 22](#run-22--what-if-the-model-could-compare-alternative-decisions) | Does comparing alternative moves help? | It recorded fewer casualties than PPO alone, with no established gain in evacuations. |
-| [Human view](#what-changed-when-each-person-had-a-view) | What if the model sees only what one person sees? | It evacuated as many people as its teacher. [Blocked moves](#where-the-model-still-gets-stuck) remain. |
+**Compare numbers inside one table, not between tables.** The buildings, the people and the rules changed between experiments.
 
-**Don’t read the percentages as a progress curve.** The buildings, the populations and the information given to each policy changed between experiments. Compare results only within the same section.
+| Part 1: EMBER | Part 2: EMBER2 |
+| --- | --- |
+| [Input size](#the-map-didnt-fit) | [Practice rounds S0 to S3](#practice-rounds--should-the-student-or-the-teacher-drive) |
+| [Groups and reservations](#did-reserving-destinations-help) | [S2 test](#s2-test--does-it-beat-v1) |
+| [Choosing a teacher](#which-planner-should-teach-the-model) | [Why rewards didn’t help](#why-didnt-rewards-help) |
+| [Collecting examples](#learning-from-several-teachers) | [Phase 6](#phase-6--does-it-help-to-know-what-neighbours-will-do) |
+| [Training V1](#training-v1) | [Phase 7](#phase-7--does-practising-recovery-help) |
+| [Run 19](#run-19--what-did-external-rules-add) | [Phase 8](#phase-8--does-recovery-hold-up) |
+| [Run 20](#run-20-and-the-five-failed-attempts) | [Phase 9](#phase-9--does-it-work-on-new-buildings) |
+| [Run 21](#run-21--would-a-longer-run-help) | [Phase 10](#phase-10--does-the-model-repeat-its-own-decisions) |
+| [Run 22](#run-22--what-if-the-model-could-compare-alternative-decisions) | [Speed](#speed) |
+| [After Run 22](#after-run-22--could-we-fix-the-training) | [What still gets stuck](#where-the-model-still-gets-stuck) |
+
+# Part 1: EMBER
 
 ## The map didn't fit
 
-In our input-size test, called P0B, the model had to answer one question for every active person. The input limit was 16,384 tokens.
+**Question:** Can one input hold a crowd of 200 people?
 
-- **At 200 people,** the full record took 28,294 tokens, so the encoder skipped it. The compact questions alone took 25,845 tokens, and even a stripped-down version took 18,733.
-- **At 120 people,** the encoder silently shortened the map. Our reference check caught it.
+The model has to answer one question for every active person, and its input limit is 16,384 tokens. This test was called P0B.
 
-We then split the questions across several rows and repeated the full map in each. In 90 synthetic episodes the software kept track of everyone, but groups that planned independently got in each other’s way.
+| People | What we sent | Tokens | What happened |
+| ---: | --- | ---: | --- |
+| 200 | Full record | 28,294 | Too long. The encoder skipped it. |
+| 200 | Compact questions only | 25,845 | Too long |
+| 200 | Stripped-down questions | 18,733 | Too long |
+| 120 | Full record | Not recorded | The encoder shortened the map without a warning. Our check caught it. |
+
+**Answer:** No. Large crowds have to be split into groups.
+
+### Did splitting the crowd work?
+
+We split the questions across several inputs and repeated the full map in each one.
+
+| Check, over 90 synthetic episodes | Result |
+| --- | --- |
+| Did the software keep track of everyone? | Yes |
+| Did groups that planned independently stay out of each other’s way? | No |
+
+**Answer:** Only in part. The groups fitted, but they got in each other’s way.
 
 ### Did reserving destinations help?
 
-It stopped the collisions between groups, but more people died or stayed inside. In a follow-up of 400 runs, each group could see the destinations that earlier groups had claimed. A rule-based planner stood in for the model.
-
-Each row below adds up ten synthetic scenarios. The last column counts the extra casualties and unresolved people compared with planning for the whole crowd at once.
+In 400 follow-up runs, each group could see the destinations that earlier groups had claimed. A rule-based planner stood in for the model. Each row adds up ten synthetic scenarios. The last column compares the result with planning for the whole crowd at once.
 
 | People | Group size | Blocks between groups, before → after | Extra people lost or unresolved after reservations |
 | ---: | ---: | ---: | ---: |
 | 100 | 50 | 702 → 0 | 123 |
 | 110 | 50 | 1,105 → 0 | 55 |
 | 200 | 80 | 2,131 → 0 | 125 |
+| 200 | 100 | Rejected | All ten cases exceeded the supported limit |
 
-With 200 people in groups of 100, all ten reservation cases exceeded the supported limit and the system rejected them. These tests measured the stand-in planner, so they don’t estimate the learned model’s accuracy.
+**Answer:** It stopped the collisions between groups, but more people died or stayed inside. These runs tested the stand-in planner, so they don’t measure the learned model.
 
 ## Which planner should teach the model?
 
-Five rule-based planners, which we call teachers, proposed moves.
+**Question:** Does any planner beat T1?
 
-| Teacher | Approach |
+We built five rule-based planners to act as teachers.
+
+| Teacher | How it plans |
 | --- | --- |
 | T0 | Follows short paths |
 | T1 | Accounts for congestion |
@@ -51,45 +74,112 @@ Five rule-based planners, which we call teachers, proposed moves.
 | T3 | Explores routes with an ant-colony algorithm |
 | T4 | Gives priority according to risk |
 
-The independent comparison covered 24 families with three scenarios each. T1 recorded 435 casualties, T2 recorded 428 and T4 recorded 419. Neither T2 nor T4 met the replacement criteria we had set in advance. T2 also exceeded its compute allowance, using 7,555.2 seconds against a limit of 7,200. T1 remained the reference planner.
+The independent comparison covered 24 families with three scenarios each.
 
-<details>
-<summary>Why did the first two T4 pilots stop?</summary>
+| Teacher | Casualties | Met our rule for replacing T1? | Computing time |
+| --- | ---: | --- | --- |
+| T1 | 435 | It was the reference | Not reported |
+| T2 | 428 | No | 7,555.2 s, over the limit of 7,200 s |
+| T4 | 419 | No | Not reported |
 
-The first version failed a check of how reservations worked. If someone couldn’t leave a cell, their decision to stay could overwrite an earlier claim on it. The simulator then blocked the earlier move. We reproduced the problem by replaying 3,755 pilot decisions.
+**Answer:** No. T1 remained the reference planner.
 
-The repair rolled back conflicting plans and searched again, which used up the shared search budget in dense rooms. Two variants fell back to a default action on 19.1% and 18.5% of decisions, against a limit of 5%. We stopped before the planned comparison. A later version, T4 v1.2, passed its 74-case pilot and qualified for independent testing.
+### Did the T4 pilots work?
 
-</details>
+T4 needed three versions before it could join that comparison.
+
+| Version | Test | Result |
+| --- | --- | --- |
+| First pilot | Do reservations work correctly? | Failed. Replaying 3,755 decisions reproduced the problem. |
+| Second pilot | Does it stay under 5% default actions? | Failed. Two variants reached 19.1% and 18.5%. |
+| T4 v1.2 | 74-case pilot | Passed |
+
+In the first version, a person who couldn’t leave a cell could overwrite an earlier claim on it. The repair searched again after each conflict, which used up the search budget in dense rooms.
 
 ### Learning from several teachers
 
-For the next dataset, P1-17, we collected 189 groups with one episode from each of the five teachers. Replaying the stored actions reproduced every group. Generating the actions again matched only seven of eight sampled groups, because T2 sometimes hit its time limit and the same search could stop at a different point.
+For the dataset called P1-17, all five teachers played the same 189 groups of scenarios. That made 945 episodes.
 
-Of 46,852 records, 26,043 examples qualified for supervised training. Two scenarios had no qualifying demonstration. In those scenarios, no single teacher had both the fewest casualties and the fewest casualties plus unresolved people.
+| Teacher, over the same 189 groups | Computing time | People dead or unresolved |
+| --- | ---: | ---: |
+| T1 | 347 s | 2,919 |
+| T2 | 43,568 s | 2,923 |
 
-In a separate test, we changed the opening move and let either T1 or T4 finish the episode. One opening came out ahead in 21 of 90 comparisons with T1, but in only eight with T4. The better opening depended on who took over, so we gave these preference records no weight in training.
+| What we collected | Result |
+| --- | ---: |
+| Records | 46,852 |
+| Examples that qualified for training | 26,043 |
+| Scenarios with no qualifying example | 2 |
+| Groups where all five teachers agreed on the first move | 12.2% |
+| Groups reproduced by replaying the saved moves | 189 of 189 |
+| Sampled groups reproduced by planning again | 7 of 8 |
+
+**Answer:** T2 used about 126 times more computing time than T1 for a slightly worse total. Planning again didn’t always match, because T2 sometimes hit its time limit and stopped at a different point.
+
+### Does the best first move depend on who plays next?
+
+We changed the opening move and let either T1 or T4 finish the episode.
+
+| Who finished the episode | Comparisons where one opening was better, out of 90 |
+| --- | ---: |
+| T1 | 21 |
+| T4 | 8 |
+
+**Answer:** Yes. We gave these preference records no weight in training.
 
 ## One model for the whole crowd
 
-The original model saw the full public map and chose moves for the whole group. Runs 19 to 22 used that task. The later human-view model works from different inputs.
+The next experiments train one decision model that reads the full map and chooses moves for the whole crowd.
+
+### Training V1
+
+V1 learned to copy the best examples from the planners.
+
+| Split | Families | Examples | Model rows |
+| --- | ---: | ---: | ---: |
+| Training | 58 | 23,913 | 26,000 |
+| Validation | 6 | 2,130 | 2,285 |
+
+| Training run | Result |
+| --- | ---: |
+| Tokens | About 128.7 million |
+| Steps | 3,580 |
 
 ### Run 19 · What did external rules add?
 
-Training helped, and so did rules added at decision time. All four rows cover the same 148 cases.
+**Question:** How much comes from V1, and how much from rules added when it decides?
 
-| Who chose the moves | Evacuated |
+| Who chose the moves, over 148 matched cases | Evacuated |
 | --- | ---: |
 | Base model, before training | 2.54% |
-| Supervised model (V1) | 15.16% |
+| V1 | 15.16% |
 | V1 with illegal moves filtered out | 23.46% |
 | V1 with the filter and conflict repair | 27.37% |
 
-Only the second row measures what V1 learned on its own.
+**Answer:** Training helped, and the added rules helped too. Only the second row shows what V1 learned on its own.
+
+We also checked whether another GPU would make the same decisions.
+
+| Reproduction check | Result |
+| --- | ---: |
+| Decisions compared | 1,538 |
+| Decisions that differed | 10 |
+| Differences within our tolerance | 9 |
+| Agreement | 99.35% |
+| Passed our original rule? | No, one difference was too large |
 
 ### Run 20 and the five failed attempts
 
-The sixth attempt completed 64 episodes and 141 optimizer steps. Gradients reached the trainable weights, and the saved checkpoint reloaded exactly. The original and updated models both evacuated 55.81% of people on 16 development families.
+**Question:** Can the model learn by trial and error, and can we save and reload the result exactly?
+
+The sixth attempt completed 64 episodes and 141 optimizer steps on 16 development families.
+
+| 129 people | Evacuated | Casualties | Unresolved |
+| --- | ---: | ---: | ---: |
+| V1 | 72 (55.81%) | 49 (37.98%) | 8 (6.20%) |
+| R20 | 72 (55.81%) | 52 (40.31%) | 5 (3.88%) |
+
+**Answer:** Yes, the training and saving worked. But no more people got out.
 
 | Attempt | What went wrong | What we did |
 | --- | --- | --- |
@@ -98,66 +188,203 @@ The sixth attempt completed 64 episodes and 141 optimizer steps. Gradients reach
 | 3 | GPU memory approached 32 GB, and the fourth update slowed sharply. | Stopped the run, then used smaller batches with two environments at a time. |
 | 4 | The same weights gave different action probabilities when gradient tracking changed. The joint log probability differed by up to 0.002176. | Used the same forward computation for collection and optimization, and excluded the earlier partial updates. |
 | 5 | After 64 episodes, scores from the reloaded model differed by 0.015649. The save step had rounded the decision head to lower precision. | Saved 32-bit weights and checked a reload before training. |
+| 6 | Nothing | Completed the run. |
 
 ### Run 21 · Would a longer run help?
 
-It didn’t. The third attempt completed 1,024 episodes, and the selected checkpoint at update 96 tied with the supervised model at 174 of 358 people evacuated.
+**Question:** Does 16 times more practice help?
 
-The model did change its moves, but not for the better. Repeated ineffective moves rose from 3,597 to 3,774, and wall blocks rose from 1,932 to 2,149.
+The third attempt completed 1,024 episodes and 2,489 optimizer steps. We selected the checkpoint at update 96.
 
-The first two attempts stopped before any GPU work. In the first, a room lacked capacity. In the second, a rotated or reflected layout duplicated another one. After that, the generator checked for both problems first.
+| 358 people | V1 | R21 |
+| --- | ---: | ---: |
+| Evacuated | 174 | 174 |
+| Casualties | Reference | 3 fewer |
+| Unresolved | Reference | 3 more |
+| Repeated ineffective moves | 3,597 | 3,774 |
+| Moves blocked by a wall | 1,932 | 2,149 |
+
+**Answer:** No. The model changed its moves without getting more people out.
+
+| Attempt | What happened |
+| --- | --- |
+| 1 | Stopped before GPU work. A room lacked capacity. |
+| 2 | Stopped before GPU work. A rotated or reflected layout duplicated another one. |
+| 3 | Completed, after the generator learned to check for both problems first. |
 
 ### Run 22 · What if the model could compare alternative decisions?
 
-We saved a simulator state, tried alternative moves from it under matched fire conditions and let a fixed planner finish each branch. Only 26 of 108 states produced a useful comparison. Training reused those states for 418 auxiliary steps.
+**Question:** Does asking “what if?” help?
 
-| Policy, tested on the same 473 people | Evacuated | Casualties | Unresolved |
+We saved a moment in the simulation, tried a different move under matched fire conditions and let a fixed planner finish each version. Training reused the useful moments for 418 extra steps.
+
+| Moments examined | Moments with a useful comparison |
+| ---: | ---: |
+| 108 | 26 |
+
+| 473 people | Evacuated | Casualties | Unresolved |
 | --- | ---: | ---: | ---: |
-| Original supervised model | 197 | 114 | 162 |
-| PPO only | 193 | 114 | 166 |
-| PPO with alternative-move comparisons | 197 | 104 | 172 |
+| V1 | 197 | 114 | 162 |
+| R22 PPO | 193 | 114 | 166 |
+| R22 PPO + CF | 197 | 104 | 172 |
 
-Compared with PPO alone, adding the comparisons gave ten fewer casualties, four more evacuations and six more people still inside.
-
-| Change relative to PPO alone | Paired 95% interval, percentage points |
+| Change from adding the comparisons to PPO | Paired 95% interval, percentage points |
 | --- | ---: |
 | Casualties | −3.96 to −0.39 |
 | Evacuations | −1.86 to +3.48 |
 
-The evacuation interval includes zero, so a real gain isn’t established. The selection rule had already chosen PPO-only update 16, and the report didn’t change that choice.
+**Answer:** Ten fewer people died than with PPO alone. A gain in evacuations isn’t established, because that interval includes zero. Our selection rule had already chosen PPO-only update 16, and this report didn’t change that choice.
 
-<details>
-<summary>What went wrong during Run 22?</summary>
+| What went wrong | What we did |
+| --- | --- |
+| Two backward passes tried to reuse one computation graph, so the first attempt failed. | Gave the diagnostic and the training update separate graphs. |
+| A later replay check didn’t match. | Used the same four CPU threads as in training. |
 
-The first attempt failed when two backward passes tried to reuse one computation graph. We gave the diagnostic and the training update separate graphs. Later, a replay check matched only when it used the same four CPU threads as training.
+### After Run 22 · Could we fix the training?
 
-</details>
+**Question:** Can a better training recipe get more people out?
 
-## What changed when each person had a view?
+| Idea | Change in evacuations, percentage points | Result |
+| --- | ---: | --- |
+| Reward movement more directly (R23) | −0.25 | No gain. The interval included both harm and benefit. |
+| Change how updates are limited (R24) | Not reported | No model qualified. |
+| Show four times as many different demonstrations | −0.11 | No gain, with wide uncertainty. |
+| Predict whether a move will succeed | Not reported | Failed. One predictor answered “moved” for everything. |
+| Give people more individual feedback | −0.47 (−2.65 to +1.73) | No gain, although training noise fell by 29.8%. |
+| Teach physical limits with an extra penalty | +0.99, with the mask | Not proven. The interval included zero. |
 
-Both models trained in Run 22 still had more than 81% of their attempted moves blocked, and about half of all attempts hit a wall or boundary. So we redesigned the input. The human-view model reads its neighbouring cells, its last move and the outcome of that move directly. Its rule-based teacher uses the same limited information.
+Three other update variants stopped early because people spent too long next to fire. One plan never started, because too few matching examples existed.
 
-1. **Imitation.** The first round produced 43,019 training rows. In the next round, the student agreed with the teacher on 20,358 of 20,386 decisions it made on its own. That passed the 99% threshold for stopping, so we kept the original supervised student, `s0`.
-2. **A small CPU model first.** We tested the method on a small model for 200 updates and 3,200 episodes. The selected update scored 0.6863 for utility on the selection panel. The teacher scored 0.7047.
-3. **The language model.** Replay error reached 0.001502 against a limit of 0.001, because regrouping padded examples changed low-precision probabilities. Keeping the original sampling groups together brought the maximum replay error to zero.
-4. **Selection.** After 64 updates, the rule picked update 20. On the selection panel of 353 people, evacuations rose from 311 to 312 and casualties fell from 27 to 24 compared with `s0`. We froze that checkpoint before opening the separate report panel.
+**Answer:** No. After these tests we stopped adjusting the reinforcement learning recipe.
+
+# Part 2: EMBER2
+
+EMBER2 is our follow-up research. It gives the model a separate input for each person, with the whole map, their neighbouring squares, their last move and what happened. The EMBER2 models aren’t available for download.
+
+## Practice rounds · Should the student or the teacher drive?
+
+We trained four versions. In each round the student controlled more of the simulation, and the teacher labelled the situations it reached. By the last round there were 161,300 training rows.
+
+| 360 people, selection scenarios | Evacuated | Died | Still inside |
+| --- | ---: | ---: | ---: |
+| S0, demonstrations only | 124 | 96 | 140 |
+| S1, first mix | 225 | 57 | 78 |
+| **S2, selected** | **230** | **44** | **86** |
+| S3, student drives | 185 | 55 | 120 |
+
+**Answer:** A mix worked best. S3 answered its training questions slightly better than S2 but got 45 fewer people out. S2 still fell too far short of T1 to start the reinforcement learning run we had planned.
+
+## S2 test · Does it beat V1?
+
+| 1,430 people in 128 families | Wall or edge blocks | Evacuated | Died | Still inside |
+| --- | ---: | ---: | ---: | ---: |
+| V1 | 9,447 | 703 | 486 | 241 |
+| V1 with the mask | 0 | 871 | 376 | 183 |
+| S2 | 0 | 863 | 340 | 227 |
+| T1 planner | 0 | 1,294 | 51 | 85 |
+
+**Answer:** S2 clearly learned to avoid walls. But V1 with a simple mask got eight more people out, and the uncertainty was too wide to name a winner.
+
+## Why didn’t rewards help?
+
+We went back through the recorded episodes to see whether a shared reward could tell good moves from bad ones.
+
+| What we measured | Result |
+| --- | ---: |
+| Episodes and transitions reviewed | 2,544 and 101,391 |
+| R21 training steps that mixed successful and blocked moves | 48.3% |
+| Single-move changes that affected someone else’s position, out of 198,735 decisions | 22.76% |
+| Single-move changes that affected the exit count straight away | 3.68% |
+
+**Answer:** A shared reward could strengthen good and bad moves together. This is a plausible explanation, not a proven one.
+
+## Phase 6 · Does it help to know what neighbours will do?
+
+We froze the R22 model and trained a small network of 7,105 numbers on top of its five scores. One version also received predictions about nearby people.
+
+| Model, over 32 families | Evacuated |
+| --- | ---: |
+| Small network with neighbour predictions, no mask | 60.75% |
+| Small network without them, no mask | 59.86% |
+| Original R22 with the mask | 65.09% |
+
+**Answer:** The advantage was small and uncertain, so we kept the simpler version.
+
+## Phase 7 · Does practising recovery help?
+
+Both versions started from the same model. One kept copying ordinary examples. The other spent half its practice on corrections from situations it had caused itself. We call that recovery.
+
+| Training method, over 48 families | Evacuated |
+| --- | ---: |
+| Ordinary imitation | 66.67% |
+| Recovery | 75.16% |
+
+**Answer:** It looked promising. But one ordinary comparison model exceeded our limit on invalid moves, so we couldn’t count this as a clean confirmation.
+
+## Phase 8 · Does recovery hold up?
+
+We repeated the comparison with five training seeds and 80 new families, 910 people in each run.
+
+| 4,550 outcomes per method | Evacuated | Died | Still inside |
+| --- | ---: | ---: | ---: |
+| Ordinary imitation | 3,062 (67.30%) | 947 (20.81%) | 541 (11.89%) |
+| Recovery | 3,270 (71.87%) | 720 (15.82%) | 560 (12.31%) |
+
+| Recovery compared with ordinary imitation | Change, percentage points | 97.5% interval |
+| --- | ---: | ---: |
+| Evacuated | +4.57 | +2.26 to +6.93 |
+| Died | −4.99 | −7.47 to −2.76 |
+| Still inside | +0.42 | −1.45 to +2.50 |
+
+**Answer:** Recovery got 208 more people out, and 227 fewer died. Phase 8 still failed the rule we had set in advance, because the number still inside had to fall too. On the same panel, a rule-based teacher evacuated 94.07%.
+
+## Phase 9 · Does it work on new buildings?
+
+We tested the same five pairs of models on 80 more families, with 922 people in each run. We also tried two other ways to practise.
+
+| 4,610 outcomes per method | Evacuated | Died | Still inside |
+| --- | ---: | ---: | ---: |
+| Ordinary imitation | 3,022 (65.55%) | 1,059 (22.97%) | 529 (11.48%) |
+| **Recovery, chosen** | **3,187 (69.13%)** | **844 (18.31%)** | 579 (12.56%) |
+| Recovery with extra practice | 71.30% | 16.64% | 12.06% |
+| Targeted corrections | 70.61% | 16.57% | 12.82% |
+
+| Invalid moves before filtering | Count | Rate |
+| --- | ---: | ---: |
+| Recovery, all runs | 5 of 68,484 | Under 0.01% |
+| Targeted corrections, worst run | 27 of 13,772 | 0.196%, over our 0.1% limit |
+
+**Answer:** The gain in evacuations held, and so did the problem of people left inside. Extra practice didn’t reliably reduce the number left inside or the blocks between people, so we kept the simpler recovery model. The chosen checkpoint, 1A, evacuated 69.41% in its own run.
+
+## Phase 10 · Does the model repeat its own decisions?
+
+| Check | Result |
+| --- | --- |
+| Families and steps | 16 families, 1,072 steps |
+| Decisions compared in each process | 4,796 pairs, with and without the mask |
+| Did two fresh processes match the saved outputs? | Yes |
+| Was the attempted runtime upgrade accepted? | No |
+
+**Answer:** Yes, on known inputs with the restricted offline installation. This adds no new evidence about how many people get out.
+
+## Speed
+
+| Measurement in Phase 9 | Result |
+| --- | ---: |
+| Typical time for one masked map decision on an RTX 5090 | About 52.5 ms |
+
+This leaves out the simulator and service overhead. We haven’t shown that the model combines this speed with planner-level results.
 
 ## Where the model still gets stuck
 
-On the [report panel of 32 families](MODEL.md#results), the raw model evacuated 303 of 352 people. Of its 3,872 attempted moves, 821 were blocked.
+In the S2 test, no move hit a wall. People still blocked each other.
 
-| Why the move was blocked | Moves |
+| Why S2’s move was blocked | Blocks |
 | --- | ---: |
-| Someone occupied the destination | 386 |
-| Several people claimed the same cell | 285 |
-| A closed loop of people tried to take each other’s cells | 150 |
-| Wall, boundary or fire | 0 |
+| Someone occupied the square | 5,114 |
+| Several people wanted the same square | 1,638 |
+| A closed loop of people tried to take each other’s squares | 1,490 |
 
-Filtering out illegal moves left the totals unchanged. What remains is a coordination problem.
+“Can I walk there?” and “Will that square be free when I get there?” are different questions. EMBER2 learned to answer the first one. The second is still open.
 
-Two questions matter most from here:
-
-- **How much does the route hint contribute?** We haven’t tested the model without it.
-- **Did reinforcement learning improve on `s0`?** The report didn’t include `s0`, so it can’t say.
-
-Answering either one needs fresh scenarios. We used the report panel once, and the final evaluation remains sealed.
+The final evaluation remains sealed. Every result on this page comes from earlier development experiments.

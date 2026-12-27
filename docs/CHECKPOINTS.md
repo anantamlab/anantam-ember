@@ -2,7 +2,7 @@
 
 [Documentation](README.md) / Checkpoint guide
 
-Download a trained full-map model, check the file and get decisions for a simulated room. You can check a download on any CPU. Getting decisions needs an NVIDIA GPU.
+Download a trained decision model, check the file and get decisions for a simulated room. You can check a download on any CPU. Getting decisions needs an NVIDIA GPU.
 
 > [!WARNING]
 > These models are for research in simulation. Never use them for emergency guidance.
@@ -30,7 +30,7 @@ Every checkpoint builds on the same frozen [Qwen3.5-2B base model](https://huggi
 
 You need both parts. If you load the adapter alone as a chat model, you leave out the part that chooses actions. The ZIP also contains the tokenizer and model settings. It doesn’t contain an optimizer or a full copy of the base model.
 
-The [human-view model](MODEL.md) uses different inputs, and its weights aren’t part of this release. The [research article](../blog/README.md) also covers EMBER2, a separate full-view project.
+The [article](../blog/README.md) also covers EMBER2, our follow-up research. The EMBER2 models aren’t part of this release.
 
 ## Verify a download on CPU
 
